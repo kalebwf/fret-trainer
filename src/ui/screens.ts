@@ -666,7 +666,7 @@ function showCalibrate() {
     const clicks: number[] = [];
     for (let i = 0; i < 4 + CLICKS; i++) {
       const at = t0 + i * spb;
-      playClick(ctx, ctx.destination, at, i % 4 === 0);
+      playClick(ctx, ctx.destination, at, i % 4 === 0, settings.headphones);
       if (i >= 4) clicks.push(at);
     }
     const det = new NoteDetector(ctx.sampleRate, { noiseFloor: settings.noiseFloor });

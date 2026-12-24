@@ -73,6 +73,19 @@ describe('the phone hearing its own click', () => {
   }
 });
 
+describe('the click through a small speaker that distorts', () => {
+  for (const gain of [0.05, 0.15, 0.4]) {
+    it(`heard at level ${gain}: nothing detected`, () => {
+      const sr = 48000;
+      const audio = new Float32Array(sr * 6);
+      addClicks(audio, sr, Array.from({ length: 10 }, (_, i) => 0.3 + i * 0.5), 1);
+      // About 5% second-harmonic-type distortion, which creates tones at the partials' spacing.
+      for (let i = 0; i < audio.length; i++) audio[i] = (audio[i] + 0.05 * audio[i] ** 2) * gain;
+      expect(detect(audio, sr)).toEqual({ notes: [], onsets: 0 });
+    });
+  }
+});
+
 describe('exercises through an amp and phone mic, with the click on the speaker', () => {
   for (const song of EXERCISES) {
     for (const [name, o] of Object.entries({

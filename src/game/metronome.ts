@@ -11,6 +11,7 @@ const LOOKAHEAD = 0.2;
 export class Metronome {
   clicks = true;
   guide = false;
+  headphones = false;
   private nextBeat = 0;
   private nextNote = 0;
   private out: GainNode;
@@ -22,7 +23,7 @@ export class Metronome {
     private notes: NoteEvent[],
   ) {
     this.out = ctx.createGain();
-    this.out.gain.value = 0.6;
+    this.out.gain.value = 1;
     this.out.connect(ctx.destination);
   }
 
@@ -41,7 +42,7 @@ export class Metronome {
     const now = this.ctx.currentTime;
     while (this.nextBeat < this.beats.length && this.beats[this.nextBeat].time <= Math.min(horizon, limit)) {
       const b = this.beats[this.nextBeat++];
-      if (this.clicks) playClick(this.ctx, this.out, Math.max(now, this.clock.audioAt(b.time)), b.downbeat);
+      if (this.clicks) playClick(this.ctx, this.out, Math.max(now, this.clock.audioAt(b.time)), b.downbeat, this.headphones);
     }
     while (this.nextNote < this.notes.length && this.notes[this.nextNote].time <= Math.min(horizon, limit)) {
       const n = this.notes[this.nextNote++];
@@ -56,7 +57,7 @@ export class Metronome {
     o.frequency.value = midiToFreq(midi);
     const len = Math.min(Math.max(dur, 0.1), 1.5);
     g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(0.12, at + 0.01);
+    g.gain.linearRampToValueAtTime(0.07, at + 0.01);
     g.gain.exponentialRampToValueAtTime(0.001, at + len);
     o.connect(g).connect(this.out);
     o.start(at);

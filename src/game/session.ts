@@ -93,6 +93,7 @@ export class PlaySession {
     const lead = this.settings.countIn ? countInBeats(this.song, this.startAt) : [];
     this.metro = new Metronome(ctx, this.clock, [...lead, ...this.song.beats], this.song.notes);
     this.metro.clicks = this.settings.metronome;
+    this.metro.headphones = this.settings.headphones;
     this.metro.guide = guideToneOn(this.settings);
     const from = lead.length ? lead[0].time - 0.25 : this.startAt - 0.6;
     this.clock.start(from);
