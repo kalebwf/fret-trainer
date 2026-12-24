@@ -253,15 +253,43 @@ function showSetup(song: Song) {
 
 // ---------------------------------------------------------------- Play
 
+const icon = (body: string) =>
+  `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">${body}</svg>`;
+const stroke = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+const ICONS = {
+  back: icon(`<path ${stroke} d="M15 5l-7 7 7 7"/>`),
+  pause: icon('<rect x="6" y="5" width="4.5" height="14" rx="1"/><rect x="13.5" y="5" width="4.5" height="14" rx="1"/>'),
+  restart: icon(`<path ${stroke} d="M5 12a7 7 0 1 0 2.3-5.2L5 9M5 4.2V9h4.8"/>`),
+  stop: icon('<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>'),
+};
+
 function showPlay(song: Song, practice: PracticeOptions) {
   const root = mount(
-    `<canvas></canvas><button class="pause-btn" aria-label="Pause">❚❚</button>
+    `<canvas></canvas><div class="play-btns">
+       <button data-p="back" aria-label="Back">${ICONS.back}</button>
+       <button data-p="pause" aria-label="Pause">${ICONS.pause}</button>
+       <button data-p="restart" aria-label="Restart">${ICONS.restart}</button>
+       <button data-p="stop" aria-label="Stop">${ICONS.stop}</button>
+     </div>
      <div class="rotate-hint">Turn your device sideways for a wider view</div>`,
     'play',
   );
   const canvas = root.querySelector('canvas')!;
   const session = new PlaySession(song, settings, practice, canvas, (r) => showResults(r));
   (window as unknown as { ft: unknown }).ft = { session, audio };
+
+  const leave = {
+    back: () => showSetup(song),
+    restart: () => showPlay(song, practice),
+    // Results so far, or straight back if nothing has been played yet.
+    stop: () => {
+      session.stop();
+      const r = session.snapshot();
+      if (r.total) showResults(r);
+      else showSetup(song);
+    },
+    quit: () => showSongs(),
+  };
 
   const overlay = () => {
     if (session.paused) return;
@@ -271,8 +299,8 @@ function showPlay(song: Song, practice: PracticeOptions) {
     div.innerHTML = `<div class="card"><h2 style="margin:0 0 6px">Paused</h2>
       <button class="primary" data-a="resume">Resume</button>
       <button data-a="restart">Restart</button>
-      ${practice.loopBars ? '<button data-a="finish">Finish and see results</button>' : ''}
-      <button data-a="options">Practice options</button>
+      <button data-a="stop">Stop and see results</button>
+      <button data-a="back">Practice options</button>
       <button class="ghost" data-a="quit">Quit</button></div>`;
     root.appendChild(div);
     on(div, '[data-a]', 'click', async (_, el) => {
@@ -286,25 +314,13 @@ function showPlay(song: Song, practice: PracticeOptions) {
         }
       }
       div.remove();
-      if (a === 'restart') {
-        session.stop();
-        showPlay(song, practice);
-      }
-      if (a === 'finish') {
-        session.stop();
-        showResults(session.snapshot());
-      }
-      if (a === 'options') {
-        session.stop();
-        showSetup(song);
-      }
-      if (a === 'quit') {
-        session.stop();
-        showSongs();
-      }
+      if (a !== 'resume') leave[a as keyof typeof leave]();
     });
   };
-  root.querySelector('.pause-btn')!.addEventListener('click', overlay);
+  on(root, '[data-p]', 'click', (_, el) => {
+    if (el.dataset.p === 'pause') overlay();
+    else leave[el.dataset.p as keyof typeof leave]();
+  });
   const onHide = () => {
     if (document.hidden && !session.paused) overlay();
   };
@@ -325,7 +341,7 @@ function showPlay(song: Song, practice: PracticeOptions) {
 // ---------------------------------------------------------------- Results
 
 async function showResults(r: SessionResults) {
-  const scored = !r.demo && !r.practice.waitMode && !r.practice.loopBars && r.practice.speed === 1;
+  const scored = !r.partial && !r.demo && !r.practice.waitMode && !r.practice.loopBars && r.practice.speed === 1;
   let newBest = false;
   if (scored) newBest = await recordScore({ songId: r.song.id, score: r.score, accuracy: r.accuracy, date: Date.now() }).catch(() => false);
   const pct = Math.round(r.accuracy * 100);
@@ -340,6 +356,7 @@ async function showResults(r: SessionResults) {
           }`;
   const notes = [
     r.demo ? 'Demo mode' : '',
+    r.partial ? 'Stopped early' : '',
     r.practice.waitMode ? 'Wait mode' : '',
     r.practice.loopBars ? `Loop bars ${r.practice.loopBars[0]}–${r.practice.loopBars[1]}` : '',
     r.practice.speed !== 1 ? `${Math.round(r.practice.speed * 100)}% speed` : '',
@@ -356,7 +373,7 @@ async function showResults(r: SessionResults) {
         <div><b style="color:var(--warn)">${r.counts.wrong}</b><span>Wrong notes</span></div>
       </div>
       ${timing ? `<p>${timing}</p>` : ''}
-      ${!scored && !r.demo ? '<p class="muted" style="font-size:14px">Practice runs (slower speed, loop or wait mode) don\'t count toward your best score.</p>' : ''}
+      ${!scored && !r.demo ? '<p class="muted" style="font-size:14px">Practice runs (slower speed, loop, wait mode or stopped early) don\'t count toward your best score.</p>' : ''}
     </div>
     ${
       r.sections.some((s) => s.accuracy !== null)

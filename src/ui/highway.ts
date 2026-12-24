@@ -33,7 +33,11 @@ interface Flash {
   born: number;
 }
 
-const HUD_H = 52;
+const HUD_ROW = 52;
+/** Space the play-screen buttons take up (four of them, top left). */
+const BUTTONS_W = 216;
+/** Below this width the score moves to its own row under the buttons. */
+const TWO_ROWS_BELOW = 600;
 const FOOT_H = 58;
 
 export class Highway {
@@ -71,7 +75,7 @@ export class Highway {
   }
 
   private laneY(s: number, count: number) {
-    const top = HUD_H + 18;
+    const top = this.hudH + 18;
     const bottom = this.h - FOOT_H - 18;
     const gap = (bottom - top) / (count - 1);
     return bottom - s * gap; // lowest string at the bottom, like tab
@@ -100,7 +104,7 @@ export class Highway {
       const b = Math.min(w, xOf(v.loop[1]));
       if (b > a) {
         ctx.fillStyle = 'rgba(120,160,255,0.07)';
-        ctx.fillRect(a, HUD_H, b - a, h - HUD_H - FOOT_H);
+        ctx.fillRect(a, this.hudH, b - a, h - this.hudH - FOOT_H);
       }
     }
 
@@ -113,13 +117,13 @@ export class Highway {
       ctx.strokeStyle = b.downbeat ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.07)';
       ctx.lineWidth = b.downbeat ? 2 : 1;
       ctx.beginPath();
-      ctx.moveTo(x, HUD_H + 6);
+      ctx.moveTo(x, this.hudH + 6);
       ctx.lineTo(x, h - FOOT_H - 6);
       ctx.stroke();
       if (b.downbeat && b.time >= 0) {
         ctx.fillStyle = 'rgba(255,255,255,0.3)';
         ctx.font = '11px system-ui, sans-serif';
-        ctx.fillText(String(bar), x + 4, HUD_H + 16);
+        ctx.fillText(String(bar), x + 4, this.hudH + 16);
       }
     }
 
@@ -148,7 +152,7 @@ export class Highway {
     }
     if (beat > 0) {
       ctx.fillStyle = `rgba(127,211,255,${beat * 0.3})`;
-      ctx.fillRect(hitX - 14, HUD_H + 4, 28, h - HUD_H - FOOT_H - 8);
+      ctx.fillRect(hitX - 14, this.hudH + 4, 28, h - this.hudH - FOOT_H - 8);
     }
     const pulse = Math.max(0, 1 - (nowMs - this.hitPulse) / 250);
     ctx.strokeStyle = `rgba(255,255,255,${0.55 + pulse * 0.45})`;
@@ -156,7 +160,7 @@ export class Highway {
     ctx.shadowColor = '#7fd3ff';
     ctx.shadowBlur = 12 + pulse * 18;
     ctx.beginPath();
-    ctx.moveTo(hitX, HUD_H + 4);
+    ctx.moveTo(hitX, this.hudH + 4);
     ctx.lineTo(hitX, h - FOOT_H - 4);
     ctx.stroke();
     ctx.shadowBlur = 0;
@@ -228,7 +232,7 @@ export class Highway {
 
     if (v.countIn !== null) {
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.fillRect(0, HUD_H, w, h - HUD_H - FOOT_H);
+      ctx.fillRect(0, this.hudH, w, h - this.hudH - FOOT_H);
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 96px system-ui, sans-serif';
       ctx.textAlign = 'center';
@@ -236,25 +240,31 @@ export class Highway {
     }
   }
 
+  private get hudH() {
+    return this.w < TWO_ROWS_BELOW ? HUD_ROW + 40 : HUD_ROW;
+  }
+
   private drawHud(v: HighwayView) {
     const { ctx, w } = this;
     ctx.fillStyle = '#0b0c11';
-    ctx.fillRect(0, 0, w, HUD_H);
+    ctx.fillRect(0, 0, w, this.hudH);
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.fillRect(0, HUD_H - 4, w, 4);
+    ctx.fillRect(0, this.hudH - 4, w, 4);
     ctx.fillStyle = '#7fd3ff';
-    ctx.fillRect(0, HUD_H - 4, w * Math.min(1, Math.max(0, v.progress)), 4);
+    ctx.fillRect(0, this.hudH - 4, w * Math.min(1, Math.max(0, v.progress)), 4);
 
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 22px system-ui, sans-serif';
-    const left = 64; // room for the pause button
-    ctx.fillText(v.score.toLocaleString(), left, 24);
+    const twoRows = this.hudH > HUD_ROW;
+    const left = twoRows ? 16 : BUTTONS_W;
+    const y = twoRows ? HUD_ROW + 16 : 24;
+    ctx.fillText(v.score.toLocaleString(), left, y);
     const sw = ctx.measureText(v.score.toLocaleString()).width;
     ctx.font = 'bold 16px system-ui, sans-serif';
     ctx.fillStyle = ['#fff', '#fff', '#7fd3ff', '#ffb020', '#ff7ad9'][v.multiplier];
-    ctx.fillText(`×${v.multiplier}`, left + sw + 12, 25);
+    ctx.fillText(`×${v.multiplier}`, left + sw + 12, y + 1);
 
     ctx.font = '14px system-ui, sans-serif';
     ctx.fillStyle = '#c9cdd8';
@@ -266,14 +276,14 @@ export class Highway {
     ].filter(Boolean);
     ctx.textAlign = 'right';
     const stats = bits.join('   ·   ');
-    ctx.fillText(stats, w - 16, 25);
+    ctx.fillText(stats, w - 16, y + 1);
     const statsW = ctx.measureText(stats).width;
     const scoreRight = left + sw + 40;
     // Only show the section name when it fits between the score and the stats.
     if (v.section && ctx.measureText(v.section).width < w - 32 - statsW - scoreRight - 24) {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#8b90a0';
-      ctx.fillText(v.section, (scoreRight + (w - 16 - statsW)) / 2, 25);
+      ctx.fillText(v.section, (scoreRight + (w - 16 - statsW)) / 2, y + 1);
     }
   }
 

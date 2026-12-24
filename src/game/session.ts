@@ -10,6 +10,8 @@ import { Metronome } from './metronome';
 import { countInBeats, loopRange, type PracticeOptions } from './practice';
 
 export interface SessionResults {
+  /** Stopped before the end, so it can't be a best score. */
+  partial?: boolean;
   song: Song;
   score: number;
   accuracy: number;
@@ -302,7 +304,7 @@ export class PlaySession {
     this.wakeLock = null;
   }
 
-  /** For results of a loop session (stopped by the user). */
+  /** Results so far, when the user stops before the end. */
   snapshot(): SessionResults {
     return {
       song: this.song,
@@ -311,6 +313,7 @@ export class PlaySession {
       counts: { ...this.engine.counts },
       maxStreak: this.engine.maxStreak,
       total: this.engine.judged,
+      partial: true,
       sections: this.engine.sectionStats(this.song.sections),
       meanDelta: this.engine.meanDelta(),
       practice: this.practice,
