@@ -22,7 +22,8 @@ You don't need headphones: the metronome tick is pitched above the guitar and fi
 
 ## Features
 
-- **11 built-in exercises:** open strings, first frets, the chromatic warm-up, E minor and A minor pentatonic, the C major scale, Ode to Joy, and original riffs and licks.
+- **19 built-in exercises in four levels:** quarter notes only, first 8th notes, half and half, then all 8ths. They cover open strings, the chromatic warm-up, scales, Ode to Joy, and original riffs and licks.
+- **Easy mode:** thins any song, including imported ones, down to the notes on the beat.
 - **Import** MIDI (`.mid`) or Guitar Pro (`.gp`, `.gpx`, `.gp5`, `.gp4`, `.gp3`) files, then pick which track to learn. Guitar Pro files keep their exact strings and frets, repeats, alternate endings, tempo changes, sections and tuning. For MIDI files the app works out a comfortable fingering.
 - **Practice tools:** speed from 40–100%, **Wait for me** (the song pauses until you play the right note), loop any range of bars or a named section, count-in, metronome, and a guide tone.
 - **Scoring:** Perfect or Good hits within ±120 ms (Easy, Normal and Hard windows in Settings), streaks and a ×4 multiplier, accuracy per section, your average timing (early or late), and best scores saved on the device.

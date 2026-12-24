@@ -8,8 +8,8 @@ export class OnsetDetector {
 
   constructor(
     public noiseFloor = 0.006,
-    /** How much louder than the recent level a block must be (1.8 ≈ +5 dB). */
-    public ratio = 1.8,
+    /** How much louder than the recent level a block must be (1.5 ≈ +3.5 dB). Higher misses soft repeats of a ringing note; 1.3 starts inventing notes. */
+    public ratio = 1.5,
     /** Minimum gap between attacks, in seconds. */
     public refractory = 0.07,
   ) {}

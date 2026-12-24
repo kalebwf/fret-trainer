@@ -535,3 +535,8 @@ input[type='number'] {
 .calib-dots i.hit {
   background: var(--good);
 }
+
+.level-hint {
+  margin: -4px 0 10px;
+  font-size: 14px;
+}

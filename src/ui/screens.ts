@@ -5,7 +5,8 @@ import { assessMic } from '../audio/miccheck';
 import { PitchTracker } from '../audio/pitch';
 import { DEFAULT_PRACTICE, barAt, barCount, type PracticeOptions } from '../game/practice';
 import { PlaySession, type SessionResults } from '../game/session';
-import { EXERCISES } from '../song/exercises';
+import { EXERCISES, LEVELS } from '../song/exercises';
+import { easyVersion } from '../song/easy';
 import type { ImportCandidate } from '../song/import-midi';
 import { STRING_NAMES, noteName, type Song } from '../song/model';
 import {
@@ -132,7 +133,10 @@ export async function showSongs() {
   };
   const all = [...EXERCISES, ...mine];
   const html = `${header('Songs', showHome)}
-    <h2>Exercises</h2><div class="list">${EXERCISES.map((s) => item(s, false)).join('')}</div>
+    ${LEVELS.map(
+      (l) => `<h2>${esc(l.name)}</h2><p class="muted level-hint">${esc(l.hint)}</p>
+    <div class="list">${l.songs.map((s) => item(s, false)).join('')}</div>`,
+    ).join('')}
     <h2>Your songs</h2>
     <div class="list">${mine.length ? mine.map((s) => item(s, true)).join('') : '<p class="muted">Nothing imported yet. <a href="#" data-import style="color:var(--accent)">Import a MIDI or Guitar Pro file</a>.</p>'}</div>`;
   const r = mount(html);
@@ -168,6 +172,7 @@ function showSetup(song: Song) {
       return `<option value="${a}-${b}">${esc(s.name)} (bars ${a}–${b})</option>`;
     })
     .join('');
+  const easy = easyVersion(song);
   const root = mount(`${header(song.title, showSongs)}
     <div class="card">
       <p class="muted" style="margin:0 0 6px">${song.notes.length} notes · ${song.bpm} bpm · ${Math.floor(length / 60)}:${String(length % 60).padStart(2, '0')} · ${bars} bars${
@@ -181,6 +186,7 @@ function showSetup(song: Song) {
     <div class="card">
       <div class="row"><span class="label">Speed<small>Slow it down while learning</small></span>
         <input type="range" name="speed" min="40" max="100" step="5" value="${Math.round(p.speed * 100)}"><output name="speedOut">${Math.round(p.speed * 100)}%</output></div>
+      ${easy ? `<div class="row"><span class="label">Easy mode<small>Only the notes on the beat, so nothing faster than quarter notes (${easy.notes.length} of ${song.notes.length} notes)</small></span>${toggle('easy', !!p.easy)}</div>` : ''}
       <div class="row"><span class="label">Wait for me<small>The notes stop at the line until you play the right one</small></span>${toggle('wait', p.waitMode)}</div>
       <div class="row"><span class="label">Loop a part<small>Repeat some bars over and over</small></span>${toggle('loop', !!p.loopBars)}</div>
       <div class="row" data-loop-row style="${p.loopBars ? '' : 'display:none'}">
@@ -228,6 +234,7 @@ function showSetup(song: Song) {
 
   q('[data-start]').addEventListener('click', async () => {
     p.speed = Number(speed.value) / 100;
+    p.easy = root.querySelector<HTMLInputElement>('[name=easy]')?.checked ?? false;
     p.waitMode = q<HTMLInputElement>('[name=wait]').checked;
     if (q<HTMLInputElement>('[name=loop]').checked) {
       const a = Math.max(1, Math.min(bars, Number(q<HTMLInputElement>('[name=from]').value) || 1));
@@ -275,7 +282,8 @@ function showPlay(song: Song, practice: PracticeOptions) {
     'play',
   );
   const canvas = root.querySelector('canvas')!;
-  const session = new PlaySession(song, settings, practice, canvas, (r) => showResults(r));
+  const played = (practice.easy && easyVersion(song)) || song;
+  const session = new PlaySession(played, settings, practice, canvas, (r) => showResults({ ...r, song }));
   (window as unknown as { ft: unknown }).ft = { session, audio };
 
   const leave = {
@@ -285,7 +293,7 @@ function showPlay(song: Song, practice: PracticeOptions) {
     stop: () => {
       session.stop();
       const r = session.snapshot();
-      if (r.total) showResults(r);
+      if (r.total) showResults({ ...r, song });
       else showSetup(song);
     },
     quit: () => showSongs(),
@@ -341,7 +349,7 @@ function showPlay(song: Song, practice: PracticeOptions) {
 // ---------------------------------------------------------------- Results
 
 async function showResults(r: SessionResults) {
-  const scored = !r.partial && !r.demo && !r.practice.waitMode && !r.practice.loopBars && r.practice.speed === 1;
+  const scored = !r.partial && !r.practice.easy && !r.demo && !r.practice.waitMode && !r.practice.loopBars && r.practice.speed === 1;
   let newBest = false;
   if (scored) newBest = await recordScore({ songId: r.song.id, score: r.score, accuracy: r.accuracy, date: Date.now() }).catch(() => false);
   const pct = Math.round(r.accuracy * 100);
@@ -357,6 +365,7 @@ async function showResults(r: SessionResults) {
   const notes = [
     r.demo ? 'Demo mode' : '',
     r.partial ? 'Stopped early' : '',
+    r.practice.easy ? 'Easy mode' : '',
     r.practice.waitMode ? 'Wait mode' : '',
     r.practice.loopBars ? `Loop bars ${r.practice.loopBars[0]}–${r.practice.loopBars[1]}` : '',
     r.practice.speed !== 1 ? `${Math.round(r.practice.speed * 100)}% speed` : '',
@@ -373,7 +382,7 @@ async function showResults(r: SessionResults) {
         <div><b style="color:var(--warn)">${r.counts.wrong}</b><span>Wrong notes</span></div>
       </div>
       ${timing ? `<p>${timing}</p>` : ''}
-      ${!scored && !r.demo ? '<p class="muted" style="font-size:14px">Practice runs (slower speed, loop, wait mode or stopped early) don\'t count toward your best score.</p>' : ''}
+      ${!scored && !r.demo ? '<p class="muted" style="font-size:14px">Practice runs (easy mode, slower speed, loop, wait mode or stopped early) don\'t count toward your best score.</p>' : ''}
     </div>
     ${
       r.sections.some((s) => s.accuracy !== null)

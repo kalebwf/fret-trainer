@@ -97,8 +97,8 @@ describe('exercises', () => {
   });
 
   it('loop bar ranges map to times', () => {
-    const ex = EXERCISES[0]; // 70 bpm, 4/4
-    const bar = (4 * 60) / 70;
+    const ex = EXERCISES[0]; // 4/4
+    const bar = (4 * 60) / ex.bpm;
     expect(loopRange(ex, [2, 3])).toEqual([bar, bar * 3]);
   });
 });

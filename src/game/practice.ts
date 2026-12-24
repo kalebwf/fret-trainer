@@ -7,6 +7,8 @@ export interface PracticeOptions {
   waitMode: boolean;
   /** Loop bars [from, to] (1-based, inclusive), or null for the whole song. */
   loopBars: [number, number] | null;
+  /** Only play the notes that land on a beat. */
+  easy?: boolean;
 }
 
 export const DEFAULT_PRACTICE: PracticeOptions = { speed: 1, waitMode: false, loopBars: null };
